@@ -1,0 +1,1060 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#edeff5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)" />
+    <title>Shortify: free AI clipper for YouTube Shorts and TikTok</title>
+    <meta name="description" content="Shortify is a free, open source AI clipper that turns long videos into vertical 9:16 Shorts, Reels and TikToks with face tracking and word-by-word captions." />
+    <link rel="canonical" href="https://mikeholp87.github.io/shortify/" />
+    <link rel="icon" href="./shortify-icon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Shortify" />
+    <meta property="og:title" content="Shortify: free AI clipper for YouTube Shorts and TikTok" />
+    <meta property="og:description" content="Long video in, vertical Shorts out. Shortify transcribes, lets an LLM pick the best moments, face-tracks a 9:16 crop and burns in word-highlight captions. One script, MIT licensed." />
+    <meta property="og:url" content="https://mikeholp87.github.io/shortify/" />
+    <meta property="og:image" content="https://mikeholp87.github.io/shortify/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Shortify demo: a long video timeline with three picked moments and a vertical phone preview with word-highlight captions" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Shortify: free AI clipper for YouTube Shorts and TikTok" />
+    <meta name="twitter:description" content="Long video in, vertical Shorts out. Shortify transcribes, lets an LLM pick the best moments, face-tracks a 9:16 crop and burns in word-highlight captions. One script, MIT licensed." />
+    <meta name="twitter:image" content="https://mikeholp87.github.io/shortify/assets/og.png" />
+    <meta name="twitter:image:alt" content="Shortify demo: a long video timeline with three picked moments and a vertical phone preview with word-highlight captions" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Shortify",
+  "description": "A free, open source Python script and agent skill that turns long videos into vertical 9:16 Shorts with an LLM picking the moments, face-tracked cropping and burned-in word-highlight captions.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Linux, macOS",
+  "programmingLanguage": "Python",
+  "url": "https://mikeholp87.github.io/shortify/",
+  "codeRepository": "https://github.com/mikeholp87/shortify",
+  "downloadUrl": "https://github.com/mikeholp87/shortify",
+  "license": "https://opensource.org/license/mit",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Mike Holp",
+    "url": "https://www.ai-automation-station.com/about.html",
+    "sameAs": [
+      "https://github.com/mikeholp87",
+      "https://www.ai-automation-station.com/"
+    ]
+  },
+  "dateModified": "2026-12-13"
+}
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #edeff5;
+        --paper: #fff;
+        --soft: #f6f7fb;
+        --ink: #14161f;
+        --muted: #4b5167;
+        --line: #d9ddea;
+        --blue: #4350e0;
+        --blue-ink: #3641c4;
+        --on-blue: #fff;
+        --green: #066a4a;
+        --amber: #8a5a00;
+        --code-bg: #171a26;
+        --code-ink: #e8eaf4;
+        --shadow: 0 24px 60px -28px rgba(20, 22, 31, 0.35);
+        font-family:
+          Inter,
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        scroll-behavior: smooth;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1117;
+          --paper: #171a23;
+          --soft: #1b1f2a;
+          --ink: #eef0f7;
+          --muted: #a9afc4;
+          --line: #2a2f3d;
+          --blue: #8b95ff;
+          --blue-ink: #a3abff;
+          --on-blue: #0f1117;
+          --green: #4cd3a1;
+          --amber: #f2c46d;
+          --code-bg: #0a0c12;
+          --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          scroll-behavior: auto;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-width: 320px;
+      }
+      a {
+        color: var(--blue-ink);
+        text-underline-offset: 0.2em;
+      }
+      a:focus-visible,
+      button:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .skip {
+        position: absolute;
+        left: 12px;
+        top: -60px;
+        z-index: 10;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: var(--blue);
+        color: var(--on-blue);
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .skip:focus {
+        top: 12px;
+      }
+      .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .wrap {
+        width: min(1080px, calc(100% - 40px));
+        margin: auto;
+      }
+      header {
+        height: 84px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 750;
+        letter-spacing: -0.03em;
+        text-decoration: none;
+      }
+      .brand img {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .nav a {
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .nav a:hover {
+        color: var(--blue-ink);
+        text-decoration: underline;
+      }
+      .nav .pill {
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+      }
+      main {
+        padding-top: 56px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        gap: 56px;
+        align-items: center;
+        padding: 24px 0 72px;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 18px;
+        color: var(--green);
+        font-size: 13px;
+        font-weight: 750;
+      }
+      .eyebrow::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(40px, 5.6vw, 68px);
+        line-height: 1;
+        letter-spacing: -0.055em;
+      }
+      .lead {
+        max-width: 34em;
+        margin: 22px 0 0;
+        color: var(--muted);
+        font-size: 18px;
+        line-height: 1.65;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+      .button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 46px;
+        padding: 0 20px;
+        border: 1px solid var(--blue);
+        border-radius: 8px;
+        background: var(--blue);
+        color: var(--on-blue);
+        font-size: 15px;
+        font-weight: 750;
+        text-decoration: none;
+      }
+      .button:hover {
+        filter: brightness(1.08);
+      }
+      .button.secondary {
+        border-color: var(--line);
+        background: var(--paper);
+        color: var(--ink);
+      }
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 26px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .badges li {
+        padding: 5px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+      .badges .preview {
+        color: var(--amber);
+      }
+      .shot {
+        margin: 0;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--paper);
+        box-shadow: var(--shadow);
+      }
+      .shot figcaption {
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 12.5px;
+      }
+      section {
+        scroll-margin-top: 24px;
+      }
+      .section-head {
+        max-width: 640px;
+        margin-bottom: 32px;
+      }
+      h2 {
+        margin: 0;
+        font-size: clamp(26px, 3.2vw, 36px);
+        letter-spacing: -0.04em;
+        line-height: 1.1;
+      }
+      .section-head p {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.65;
+      }
+      .features,
+      .shots,
+      .platforms,
+      .faq,
+      .safety {
+        padding: 72px 0 0;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .card {
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--paper);
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .card .tag {
+        display: inline-block;
+        margin-top: 12px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--soft);
+        color: var(--muted);
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .shots-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--paper);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      td {
+        color: var(--muted);
+        line-height: 1.55;
+      }
+      td:first-child {
+        color: var(--ink);
+        font-weight: 650;
+      }
+      .install {
+        margin-top: 72px;
+        padding: 40px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--paper);
+      }
+      .install > .section-head {
+        margin-bottom: 24px;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: step;
+      }
+      .steps > li {
+        position: relative;
+        padding-left: 46px;
+        counter-increment: step;
+      }
+      .steps > li::before {
+        content: counter(step);
+        position: absolute;
+        left: 0;
+        top: -2px;
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--blue);
+        color: var(--on-blue);
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .steps h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+      }
+      .steps p {
+        margin: 0 0 10px;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .fp {
+        display: block;
+        margin: 0 0 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--soft);
+        color: var(--ink);
+        font:
+          600 13px/1.5 ui-monospace,
+          "SFMono-Regular",
+          Menlo,
+          Consolas,
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      .codebox {
+        position: relative;
+      }
+      .code {
+        margin: 0;
+        padding: 20px 76px 20px 20px;
+        overflow-x: auto;
+        border-radius: 10px;
+        background: var(--code-bg);
+        color: var(--code-ink);
+        font:
+          13px/1.7 ui-monospace,
+          "SFMono-Regular",
+          Menlo,
+          Consolas,
+          monospace;
+        tab-size: 2;
+      }
+      .copy {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        min-height: 32px;
+        padding: 0 12px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #e8eaf4;
+        font: 700 12px/1 inherit;
+        cursor: pointer;
+      }
+      .copy:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+      .fine {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      .fine code,
+      .steps p code,
+      .card p code,
+      details p code {
+        font:
+          12.5px ui-monospace,
+          "SFMono-Regular",
+          Menlo,
+          Consolas,
+          monospace;
+      }
+      .safety-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      details {
+        border-bottom: 1px solid var(--line);
+      }
+      details:first-of-type {
+        border-top: 1px solid var(--line);
+      }
+      summary {
+        padding: 18px 4px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      details p {
+        max-width: 70ch;
+        margin: 0 0 18px;
+        padding: 0 4px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.7;
+      }
+      footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px 24px;
+        margin-top: 80px;
+        padding: 24px 0 36px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      footer nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 20px;
+      }
+      @media (max-width: 960px) {
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 760px) {
+        .wrap {
+          width: min(100% - 32px, 540px);
+        }
+        header {
+          height: 70px;
+        }
+        .nav {
+          gap: 14px;
+          font-size: 13px;
+        }
+        .nav .hide-sm {
+          display: none;
+        }
+        main {
+          padding-top: 32px;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          gap: 32px;
+          padding: 12px 0 48px;
+        }
+        .features,
+        .shots,
+        .platforms,
+        .faq,
+        .safety {
+          padding-top: 52px;
+        }
+        .grid,
+        .shots-grid,
+        .safety-grid {
+          grid-template-columns: 1fr;
+        }
+        .install {
+          margin-top: 52px;
+          padding: 24px 18px;
+        }
+        .steps > li {
+          padding-left: 0;
+          padding-top: 40px;
+        }
+        .steps > li::before {
+          top: 0;
+        }
+        .code {
+          font-size: 12px;
+        }
+      }
+    
+.sponsor-heart { color: #bf3989; }
+@media (prefers-color-scheme: dark) { .sponsor-heart { color: #db61a2; } }
+.pill.sponsor { display: inline-flex; align-items: center; gap: 6px; }
+.pill.sponsor:hover { border-color: #bf3989; }
+.support { margin: 72px 0 24px; padding: 36px 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); text-align: center; }
+.support h2 { margin: 0 0 10px; }
+.support p { max-width: 58ch; margin: 0 auto 22px; color: var(--muted); }
+.support p.small { margin: 16px auto 0; font-size: 14px; }
+.button.sponsor-cta { gap: 8px; }
+@media (max-width: 480px) { header { flex-wrap: wrap; row-gap: 10px; } .nav { flex-wrap: wrap; gap: 8px; } .nav .pill { padding: 7px 11px; } .nav a { font-size: 14px; } .support { padding: 28px 18px; } }
+      .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .hero .lead { max-width: 46em; }
+      .demo-hint { margin: 0 0 12px; font-size: 14px; }
+      .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: flow; }
+      .flow li { counter-increment: flow; }
+      .flow h3::before { content: counter(flow) ". "; color: var(--blue-ink); }
+      @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } }
+    </style>
+    <style>
+      .win { --w-bg:#242424; --w-head:#303030; --w-ink:#f2f2f2; --w-dim:#a8a8a8; --w-field:#1f1f1f; --w-btn:#3c3c3c; --w-btn-h:#4a4a4a; --w-edge:#4a4a4a; --w-accent:#3584e4; --w-sel:#1a5fb4; --w-ok:#4cc38a;
+        position: relative; background:var(--w-bg); color:var(--w-ink); border:1px solid var(--w-edge); border-radius:12px; overflow:hidden; box-shadow:0 30px 70px -30px rgba(0,0,0,.55); font-size:14px; }
+      .win.light { --w-bg:#fafafa; --w-head:#ebebeb; --w-ink:#1e1e1e; --w-dim:#5e5e5e; --w-field:#fff; --w-btn:#ececec; --w-btn-h:#e0e0e0; --w-edge:#cfcfcf; --w-accent:#1c71d8; --w-sel:#3584e4; --w-ok:#18794e; }
+      .win .title { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 14px; background:var(--w-head); border-bottom:1px solid var(--w-edge); }
+      .win .title strong { flex:1; text-align:center; }
+      .win select { font:inherit; color:inherit; background:var(--w-btn); border:1px solid var(--w-edge); border-radius:8px; padding:7px 10px; }
+      .win button { font:inherit; color:inherit; background:var(--w-btn); border:1px solid var(--w-edge); border-radius:8px; padding:7px 12px; cursor:pointer; }
+      .win button:hover { background:var(--w-btn-h); }
+      .win button.primary, .win button[aria-pressed=true] { background:var(--w-sel); border-color:var(--w-sel); color:#fff; }
+      .win button:disabled { opacity:.5; cursor:not-allowed; }
+      .win select:focus, .win button:focus-visible { outline:2px solid var(--w-accent); outline-offset:1px; }
+      .win .muted { color:var(--w-dim); }
+      .win .statusline { padding:8px 16px; color:var(--w-dim); border-top:1px solid var(--w-edge); min-height:36px; }
+      .sf { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:18px; padding:16px; min-height:470px; }
+      .sf-src { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+      .tl { position:relative; height:46px; border:1px solid var(--w-edge); border-radius:8px; background:repeating-linear-gradient(90deg, var(--w-field) 0 6px, transparent 6px 8px); overflow:hidden; }
+      .tl .wave { position:absolute; inset:0; display:flex; align-items:center; gap:2px; padding:0 4px; }
+      .tl .wave i { flex:1; background:var(--w-dim); opacity:.35; border-radius:1px; }
+      .tl .mark { position:absolute; top:0; bottom:0; background:rgba(53,132,228,.35); border-left:2px solid var(--w-accent); border-right:2px solid var(--w-accent); opacity:0; transform:scaleY(.4); transition:opacity .4s, transform .4s; }
+      .tl .mark.on { opacity:1; transform:none; }
+      .tl .mark.sel { background:rgba(255,212,0,.35); border-color:#ffd400; }
+      .tl-ticks { display:flex; justify-content:space-between; margin:4px 2px 14px; color:var(--w-dim); font-size:12px; }
+      .picks { display:grid; gap:8px; margin:0 0 14px; padding:0; list-style:none; min-height:150px; }
+      .picks button { display:grid; grid-template-columns:auto 1fr auto; gap:4px 12px; align-items:center; width:100%; text-align:left; }
+      .picks .score { font-weight:700; color:var(--w-ok); }
+      .picks .rng { grid-column:2; color:var(--w-dim); font-size:12.5px; font-variant-numeric:tabular-nums; }
+      .picks .n { grid-row:span 2; font-weight:800; color:var(--w-dim); }
+      .log { margin:0; padding:10px 12px; min-height:112px; border:1px solid var(--w-edge); border-radius:8px; background:var(--w-field); color:var(--w-dim); font:12.5px/1.6 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; white-space:pre-wrap; }
+      .log b { color:var(--w-ok); font-weight:600; }
+      .phone { justify-self:center; width:260px; aspect-ratio:9/16; padding:8px; border-radius:30px; background:#0b0b0e; box-shadow:0 0 0 1px var(--w-edge); }
+      .screen { position:relative; width:100%; height:100%; border-radius:23px; overflow:hidden; background:radial-gradient(120% 70% at 50% 110%, #3a2a5e 0%, transparent 60%), linear-gradient(160deg, #1b2440, #2b1d33 60%, #141018); }
+      .screen .room { position:absolute; inset:auto 0 0 0; height:38%; background:linear-gradient(#0000, #00000080); }
+      .person { position:absolute; bottom:-2%; left:50%; width:86%; transform:translateX(-50%); transition:left 1.6s cubic-bezier(.4,0,.2,1); }
+      .person .head { width:46%; aspect-ratio:1; margin:0 auto -8%; border-radius:50%; background:linear-gradient(160deg, #f1c9a5, #c99674); }
+      .person .body { width:100%; aspect-ratio:1.5; border-radius:48% 48% 8% 8%; background:linear-gradient(160deg, #4350e0, #2a2f8f); }
+      .facebox { position:absolute; top:-4%; left:24%; width:52%; aspect-ratio:1; border:2px solid #4cd3a1; border-radius:6px; opacity:.85; }
+      .hook { position:absolute; top:12%; left:8%; right:8%; padding:7px 9px; border-radius:6px; background:rgba(0,0,0,.72); color:#fff; font:800 15px/1.25 "DejaVu Sans", Inter, system-ui, sans-serif; text-align:center; transition:opacity .4s; }
+      .cap { position:absolute; left:6%; right:6%; bottom:9%; color:#fff; font:900 19px/1.15 "DejaVu Sans", Inter, system-ui, sans-serif; text-align:center; text-transform:uppercase; text-shadow:0 0 3px #000, 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; min-height:2.4em; }
+      .cap .on { color:#ffd400; }
+      .idle { position:absolute; inset:0; display:grid; place-items:center; padding:20px; color:#c8c8d8; font-size:13px; text-align:center; }
+      .win [hidden] { display:none !important; }
+      .badge916 { position:absolute; top:8px; right:10px; padding:2px 7px; border-radius:999px; background:rgba(0,0,0,.5); color:#fff; font-size:11px; font-weight:700; }
+      @media (max-width:700px) { .sf { grid-template-columns:1fr; } }
+      @media (prefers-reduced-motion: reduce) { .person, .tl .mark, .hook { transition:none; } }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="./" aria-label="Shortify home"
+          ><img src="./shortify-icon.svg" alt="" width="36" height="36" />Shortify</a
+        >
+        <nav class="nav" aria-label="Main navigation">
+          <a class="hide-sm" href="#features">Features</a>
+          <a class="hide-sm" href="#how">How it works</a>
+          <a href="#install">Install</a>
+          <a class="hide-sm" href="#faq">FAQ</a>
+          <a class="pill" href="https://github.com/mikeholp87/shortify">GitHub</a>
+          <a class="pill sponsor" href="https://github.com/sponsors/mikeholp87"><span class="sponsor-heart" aria-hidden="true">♥</span> Sponsor</a>
+        </nav>
+      </header>
+      <main id="content">
+        <section class="hero" aria-labelledby="hero-title">
+          <div>
+            <div class="eyebrow">Free and open source AI clipper</div>
+            <h1 id="hero-title">Long video in, Shorts out.</h1>
+            <p class="lead">Shortify turns a podcast, tutorial, webinar or stream into vertical 9:16 clips for YouTube Shorts, Instagram Reels and TikTok. It transcribes the video, lets an LLM pick the strongest moments, cuts on word boundaries, keeps the speaker's face in frame and burns in word-by-word captions with a hook line. One Python script, runs on your machine.</p>
+            <div class="actions">
+              <a class="button" href="#install">Install</a>
+              <a class="button secondary" href="https://github.com/mikeholp87/shortify">View source</a>
+            </div>
+            <ul class="badges" aria-label="Highlights">
+              <li>MIT licensed</li>
+              <li>One Python file</li>
+              <li>Works with local models</li>
+              <li>Agent skill for Claude Code and Codex</li>
+              <li class="preview">Early release</li>
+            </ul>
+          </div>
+          <div id="demo">
+            <p class="fine demo-hint"><strong>Try it:</strong> press <strong>Run shortify</strong>, watch the picked moments land on the timeline, then pick a clip to preview its captions and face tracking.</p>
+            <div class="win" id="win" role="application" aria-label="Shortify demo">
+              <div class="title">
+                <span aria-hidden="true">▶</span><strong>shortify</strong>
+                <label style="position:absolute;left:-9999px" for="theme">Theme</label>
+                <select id="theme"><option value="system">System theme</option><option value="light">Light</option><option value="dark">Dark</option></select>
+              </div>
+              <div class="sf">
+                <div>
+                  <div class="sf-src">
+                    <span class="muted">sample-podcast.mp4 · 42:10 · 1920×1080</span>
+                    <button type="button" id="run" class="primary">Run shortify</button>
+                  </div>
+                  <div class="tl" id="tl" aria-hidden="true"><div class="wave" id="wave"></div></div>
+                  <div class="tl-ticks" aria-hidden="true"><span>0:00</span><span>10:00</span><span>20:00</span><span>30:00</span><span>42:10</span></div>
+                  <ol class="picks" id="picks" aria-label="Picked clips"></ol>
+                  <pre class="log" id="log" tabindex="0" aria-label="Pipeline log">$ shortify.py sample-podcast.mp4 -n 3</pre>
+                </div>
+                <div class="phone">
+                  <div class="screen" id="screen">
+                    <span class="badge916">9:16</span>
+                    <div class="room"></div>
+                    <div class="person" id="person" hidden><div class="head"></div><div class="body"></div><div class="facebox"></div></div>
+                    <div class="hook" id="hook" hidden></div>
+                    <div class="cap" id="cap" aria-live="off"></div>
+                    <div class="idle" id="idle">Your clips appear here</div>
+                  </div>
+                </div>
+              </div>
+              <div class="statusline" id="status" role="status" aria-live="polite">Simulated run with a made-up transcript.</div>
+            </div>
+            <p class="fine">Browser demo with sample data. It does not process video, and nothing leaves this page.</p>
+          </div>
+        </section>
+
+        <section id="features" class="features" aria-labelledby="features-title">
+          <div class="section-head">
+            <h2 id="features-title">The whole clipping pipeline in one script</h2>
+            <p>Shortify does the work of a clipping service on your own machine: download, transcribe, pick, cut, reframe and caption. You bring the video and one LLM.</p>
+          </div>
+          <div class="grid">
+            <article class="card">
+              <h3>URL or file</h3>
+              <p>Paste a YouTube or any http(s) link and yt-dlp fetches it at up to 1080p, or point it at a local video file.</p>
+            </article>
+            <article class="card">
+              <h3>Word-level transcript</h3>
+              <p>faster-whisper transcribes with word timestamps and voice activity filtering. The transcript is cached, so re-runs skip it.</p>
+            </article>
+            <article class="card">
+              <h3>LLM picks the moments</h3>
+              <p>The model reads the whole transcript and scores self-contained moments with a strong hook. Overlaps are dropped, highest score wins.</p>
+            </article>
+            <article class="card">
+              <h3>Clean cuts</h3>
+              <p>Every start and end is snapped to word edges inside your length band, so no clip starts or ends mid-word.</p>
+            </article>
+            <article class="card">
+              <h3>Face-tracked 9:16</h3>
+              <p>A YuNet face detector steers the crop like a heavy tripod: still in a safe zone, a slow pan outside it, and lone glitches ignored.</p>
+            </article>
+            <article class="card">
+              <h3>Word-highlight captions</h3>
+              <p>Bold captions three words at a time with the spoken word in gold, plus a hook line in a box for the first three seconds.</p>
+            </article>
+            <article class="card">
+              <h3>Ready to post</h3>
+              <p>Each clip comes with a title, score and a TikTok or Instagram caption with hashtags in <code>clips.json</code>.</p>
+              <span class="tag">clip_01_&lt;title&gt;.mp4</span>
+            </article>
+            <article class="card">
+              <h3>Agent skill</h3>
+              <p>Install it once and ask Claude Code, Codex or OpenCode to "make 5 shorts from this video". The skill tells the agent how to run it.</p>
+              <span class="tag">./install.sh</span>
+            </article>
+          </div>
+        </section>
+
+        <section id="how" class="features" aria-labelledby="how-title">
+          <div class="section-head">
+            <h2 id="how-title">How it works</h2>
+            <p>Six steps, all in <code>skills/shortify/scripts/shortify.py</code>. Python dependencies install on first run through uv, with no virtual environment to set up.</p>
+          </div>
+          <ol class="flow">
+            <li class="card"><h3>Ingest</h3><p>yt-dlp downloads the source, or the local file is used as is.</p></li>
+            <li class="card"><h3>Transcribe</h3><p>faster-whisper (the small model by default) on CPU, or CUDA if you set it.</p></li>
+            <li class="card"><h3>Pick</h3><p>One LLM request over the timestamped transcript returns scored candidates as JSON.</p></li>
+            <li class="card"><h3>Snap</h3><p>Cuts move to word boundaries and are clamped to your minimum and maximum length.</p></li>
+            <li class="card"><h3>Reframe</h3><p>The 1080×1920 crop follows the main face, or stays centred with <code>--no-track</code>.</p></li>
+            <li class="card"><h3>Caption and encode</h3><p>An ASS subtitle file is burned in with ffmpeg and libass, and the clip is encoded as H.264 MP4.</p></li>
+          </ol>
+        </section>
+
+        <section id="providers" class="platforms" aria-labelledby="providers-title">
+          <div class="section-head">
+            <h2 id="providers-title">Bring one LLM</h2>
+            <p>Set one of these as an environment variable or in a <code>.env.local</code> file. The first one found wins.</p>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Provider</th>
+                  <th scope="col">Setting</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Local model (Ollama, LM Studio, vLLM)</td>
+                  <td><code>LLM_BASE_URL</code> plus <code>LLM_MODEL</code>. Any OpenAI-compatible server, free and fully offline after the first run.</td>
+                </tr>
+                <tr>
+                  <td>OpenCode Zen</td>
+                  <td><code>OPENCODE_API_KEY</code>, optional <code>OPENCODE_MODEL</code>. Needs account balance.</td>
+                </tr>
+                <tr>
+                  <td>OpenRouter</td>
+                  <td><code>OPENROUTER_API_KEY</code>, optional <code>OPENROUTER_MODEL</code>. A comma-separated list of models is tried in order.</td>
+                </tr>
+                <tr>
+                  <td>Google Gemini</td>
+                  <td><code>GEMINI_API_KEY</code>, optional <code>GEMINI_MODEL</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="install" class="install" aria-labelledby="install-title">
+          <div class="section-head">
+            <h2 id="install-title">Install and make your first Shorts</h2>
+            <p>Shortify needs ffmpeg built with libass, yt-dlp for links, and uv to run the script. The commands below are for Debian and Ubuntu; on macOS use Homebrew.</p>
+          </div>
+          <ol class="steps">
+            <li>
+              <h3>Install the tools</h3>
+              <div class="codebox">
+                <pre class="code" tabindex="0"><code>sudo apt install ffmpeg git
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv tool install yt-dlp</code></pre>
+              </div>
+              <p class="fine">Some ffmpeg builds lack libass. If captions fail, point <code>FFMPEG</code> at one that has it.</p>
+            </li>
+            <li>
+              <h3>Get the source</h3>
+              <div class="codebox">
+                <pre class="code" tabindex="0"><code>git clone https://github.com/mikeholp87/shortify
+cd shortify
+./install.sh</code></pre>
+              </div>
+              <p class="fine"><code>install.sh</code> links the skill into the Claude Code, Codex and OpenCode skill folders that exist on your machine. Skip it if you only want the command line.</p>
+            </li>
+            <li>
+              <h3>Add a model</h3>
+              <div class="codebox">
+                <pre class="code" tabindex="0"><code>mkdir -p ~/.config/shortify
+echo 'OPENROUTER_API_KEY=your-key' &gt; ~/.config/shortify/.env.local</code></pre>
+              </div>
+              <p class="fine">Or run a local model: <code>export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=qwen2.5:14b</code>.</p>
+            </li>
+            <li>
+              <h3>Make Shorts</h3>
+              <div class="codebox">
+                <pre class="code" tabindex="0"><code>uv run --script skills/shortify/scripts/shortify.py "https://youtu.be/VIDEO_ID" -n 5 -o out</code></pre>
+              </div>
+              <p class="fine">Clips land in <code>out/</code> with <code>clips.json</code>. Use <code>--min</code> and <code>--max</code> for the length band in seconds (15 to 60 by default), <code>--no-captions</code> or <code>--no-track</code> to turn those off. Or ask your agent: "use the shortify skill to make 5 shorts from this video".</p>
+            </li>
+          </ol>
+        </section>
+
+        <section id="limits" class="safety" aria-labelledby="limits-title">
+          <div class="section-head">
+            <h2 id="limits-title">Honest limits</h2>
+          </div>
+          <div class="safety-grid">
+            <article class="card">
+              <h3>The largest face wins</h3>
+              <p>In a two-person wide shot the crop follows the biggest face, so it can sit between speakers or cut one off.</p>
+            </article>
+            <article class="card">
+              <h3>Speech is required</h3>
+              <p>Moments are picked from the transcript, so a silent video or a music-only video has nothing to clip by.</p>
+            </article>
+            <article class="card">
+              <h3>One request per video</h3>
+              <p>The whole transcript goes to the model at once. A small local model's context can overflow on a very long video.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="faq" class="faq" aria-labelledby="faq-title">
+          <div class="section-head">
+            <h2 id="faq-title">Questions</h2>
+          </div>
+          <details>
+            <summary>Is Shortify really free?</summary>
+            <p>Yes. The code is MIT licensed and runs on your machine. The only cost is the LLM you choose, and a local model through Ollama or LM Studio costs nothing.</p>
+          </details>
+          <details>
+            <summary>Does my video get uploaded anywhere?</summary>
+            <p>No. Download, transcription, face tracking and encoding all run locally. Only the text transcript is sent to the LLM you configure, and with a local model nothing leaves your machine.</p>
+          </details>
+          <details>
+            <summary>How long does it take?</summary>
+            <p>A 10-minute video takes a few minutes on a CPU, and transcription is most of that. The first run also downloads the whisper model. Set <code>WHISPER_DEVICE=cuda</code> and <code>WHISPER_COMPUTE=float16</code> to use an NVIDIA GPU.</p>
+          </details>
+          <details>
+            <summary>How is it different from OpenShorts or paid clipping tools?</summary>
+            <p>Shortify is a lean take on <a href="https://github.com/mutonby/openshorts">OpenShorts</a>: the same core pipeline in one file, without a web dashboard, queue, clip editor, AI dubbing, thumbnails or social posting. You run it from a terminal or an AI agent.</p>
+          </details>
+          <details>
+            <summary>Can I re-run with a different model or clip count?</summary>
+            <p>Yes. The transcript is cached in <code>out/.work/</code>, so a second run with another <code>-n</code> or another LLM skips transcription.</p>
+          </details>
+          <details>
+            <summary>Where do I report a bug?</summary>
+            <p>Open an issue on <a href="https://github.com/mikeholp87/shortify/issues">GitHub</a>.</p>
+          </details>
+        </section>
+
+        <section id="support" class="support" aria-labelledby="support-title">
+          <h2 id="support-title"><span class="sponsor-heart" aria-hidden="true">♥</span> Support Shortify</h2>
+          <p>Shortify is free and open source. If it saves you time, sponsoring helps me keep fixing bugs, answering issues and shipping updates. Every bit helps, and you can stop any time.</p>
+          <a class="button secondary sponsor-cta" href="https://github.com/sponsors/mikeholp87"><span class="sponsor-heart" aria-hidden="true">♥</span> Sponsor on GitHub</a>
+          <p class="small">Can't sponsor? A star on <a href="https://github.com/mikeholp87/shortify">GitHub</a> also helps other people find it.</p>
+        </section>
+      </main>
+      <footer>
+        <span>Shortify is free and open source under the MIT license. Built by Mike Holp.</span>
+        <nav aria-label="Footer">
+          <a href="https://github.com/mikeholp87/shortify">GitHub</a>
+          <a href="https://github.com/sponsors/mikeholp87"><span class="sponsor-heart" aria-hidden="true">♥</span> Sponsor</a>
+          <a href="https://github.com/mikeholp87/shortify/issues">Issues</a>
+          <a href="https://github.com/mikeholp87/shortify/blob/main/LICENSE">License</a>
+          <a href="https://github.com/mikeholp87/shortify/blob/main/skills/shortify/SKILL.md">Agent skill</a>
+          <a href="https://www.ai-automation-station.com/guides.html">Build guides</a>
+          <a href="https://www.ai-automation-station.com/">AI Automation Station</a>
+        </nav>
+        <nav aria-label="Other projects">
+          <a href="https://mikeholp87.github.io/Tasky/">Tasky</a>
+          <a href="https://mikeholp87.github.io/Luma-Launcher/">Luma Launcher</a>
+          <a href="https://mikeholp87.github.io/Restic-Studio/">Restic Studio</a>
+          <a href="https://mikeholp87.github.io/">All projects</a>
+        </nav>
+      </footer>
+    </div>
+    <p id="copy-status" class="visually-hidden" role="status" aria-live="polite"></p>
+    <script>
+      var copyStatus = document.getElementById("copy-status");
+      document.querySelectorAll(".codebox").forEach(function (box) {
+        var code = box.querySelector("code");
+        if (!code || !navigator.clipboard) return;
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "copy";
+        button.textContent = "Copy";
+        button.setAttribute("aria-label", "Copy commands to clipboard");
+        button.addEventListener("click", function () {
+          navigator.clipboard.writeText(code.textContent).then(function () {
+            button.textContent = "Copied";
+            copyStatus.textContent = "Commands copied to clipboard";
+            setTimeout(function () {
+              button.textContent = "Copy";
+              copyStatus.textContent = "";
+            }, 1800);
+          });
+        });
+        box.appendChild(button);
+      });
+    </script>
+    <script>(() => {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const applyTheme = () => { const v = $("theme").value; $("win").classList.toggle("light", !(v === "dark" || (v === "system" && dark.matches))); };
+$("theme").addEventListener("change", applyTheme);
+dark.addEventListener?.("change", applyTheme);
+applyTheme();
+
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const DUR = 2530; // seconds in the sample video
+const CLIPS = [
+  { s: 192, e: 231, score: 94, title: "The one setting that doubled my battery", hook: "Change this one setting",
+    text: "Most people never open this menu but this one switch doubled my battery life and it takes ten seconds", track: [50, 44, 47, 56, 52] },
+  { s: 1124, e: 1166, score: 89, title: "Why your first draft should be ugly", hook: "Write the ugly draft first",
+    text: "The first version is supposed to be bad you are not writing it for anyone you are writing it so the second one exists", track: [50, 58, 61, 55, 49] },
+  { s: 1985, e: 2018, score: 86, title: "You edit in the wrong order", hook: "Stop editing in this order",
+    text: "Cut the story first then the pacing then the polish if you start with color you will redo everything twice", track: [50, 42, 40, 46, 53] },
+];
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, "0")}`;
+
+for (let i = 0; i < 90; i++) { const b = document.createElement("i"); b.style.height = `${20 + 70 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.31))}%`; $("wave").append(b); }
+const marks = CLIPS.map((c) => { const m = document.createElement("div"); m.className = "mark"; m.style.left = `${(c.s / DUR) * 100}%`; m.style.width = `${Math.max(1.2, ((c.e - c.s) / DUR) * 100)}%`; $("tl").append(m); return m; });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, still ? Math.min(ms, 150) : ms));
+let playTimer = null, playing = -1;
+
+function play(i) {
+  clearInterval(playTimer);
+  playing = i;
+  const c = CLIPS[i], words = c.text.split(" "), groups = [];
+  for (let k = 0; k < words.length; k += 3) groups.push(words.slice(k, k + 3));
+  marks.forEach((m, j) => m.classList.toggle("sel", j === i));
+  document.querySelectorAll("#picks button").forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+  $("idle").hidden = true; $("person").hidden = false; $("hook").hidden = false; $("hook").style.opacity = 1;
+  $("hook").textContent = c.hook;
+  $("status").textContent = `Previewing clip ${i + 1}: ${fmt(c.s)} to ${fmt(c.e)}, score ${c.score}. The green box is the detected face the crop follows.`;
+  let w = 0;
+  const tick = () => {
+    if (w >= words.length) { w = 0; $("hook").style.opacity = 1; }
+    const g = Math.floor(w / 3), at = w % 3;
+    $("cap").innerHTML = groups[g].map((x, j) => (j === at ? `<span class="on">${x}</span>` : x)).join(" ");
+    if (w === 6) $("hook").style.opacity = 0; // hook shows for the first ~3 seconds
+    if (!still) $("person").style.left = `${c.track[Math.floor((w / words.length) * c.track.length)]}%`;
+    w++;
+  };
+  tick();
+  playTimer = setInterval(tick, 420);
+}
+
+$("run").addEventListener("click", async () => {
+  const run = $("run"), log = $("log"), picks = $("picks");
+  run.disabled = true; picks.innerHTML = ""; clearInterval(playTimer);
+  marks.forEach((m) => m.classList.remove("on", "sel"));
+  $("cap").textContent = ""; $("hook").hidden = true; $("person").hidden = true; $("idle").hidden = false; $("idle").textContent = "Working…";
+  const lines = ["$ shortify.py sample-podcast.mp4 -n 3"];
+  const say = async (t, ms) => { lines.push(t); log.innerHTML = lines.slice(-6).join("\n"); await sleep(ms); };
+  $("status").textContent = "Running the pipeline on sample data.";
+  await say("transcribing (whisper small, cpu int8)…", 900);
+  await say("<b>✓</b> 6,214 words with timestamps", 500);
+  await say("asking the model for 5 candidates…", 1000);
+  await say("<b>✓</b> 3 clips kept after overlap and length checks", 400);
+  for (let i = 0; i < CLIPS.length; i++) {
+    const c = CLIPS[i];
+    marks[i].classList.add("on");
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button" aria-pressed="false"><span class="n">${i + 1}</span><span>${c.title}</span><span class="score">${c.score}</span><span class="rng">${fmt(c.s)} – ${fmt(c.e)} · ${c.e - c.s}s</span></button>`;
+    li.querySelector("button").addEventListener("click", () => play(i));
+    picks.append(li);
+    await say(`rendering clip_0${i + 1}… <b>✓</b>`, 500);
+  }
+  await say("<b>done</b> → out/clips.json", 0);
+  run.disabled = false; run.textContent = "Run again";
+  play(0);
+});
+})();</script>
+  </body>
+</html>
