@@ -183,3 +183,100 @@ def test_mandatory_reasoning_retries_with_low_effort(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
     monkeypatch.setenv("OPENROUTER_MODEL", "m")
     assert sh.call_llm("hi") == "{}" and seen == [{"enabled": False}, {"effort": "low"}]
+
+
+def test_choose_layout():
+    vw, vh = 2560, 1440
+    bubble = [(2310.0, 1210.0, 110.0, 130.0)]          # small face, bottom-right corner
+    host = [(1100.0, 300.0, 400.0, 480.0)]              # big centred face
+    wide = [(450.0, 420.0, 120.0, 150.0)]                # small face but mid-height (podcast wide shot)
+    assert sh.choose_layout([[], [], [], bubble], vw, vh) == ("screen", None)
+    layout, box = sh.choose_layout([bubble] * 6 + [[]] * 2, vw, vh)
+    assert layout == "screen" and box == bubble[0]
+    assert sh.choose_layout([host] * 8, vw, vh) == ("track", None)
+    assert sh.choose_layout([wide] * 8, vw, vh) == ("track", None)
+
+
+def test_cam_crop_aspect_clamped_even():
+    cw, ch, x0, y0 = sh.cam_crop((2400.0, 1300.0, 110.0, 130.0), 2560, 1440, 1080 / 960)
+    assert cw % 2 == ch % 2 == x0 % 2 == y0 % 2 == 0
+    assert x0 + cw <= 2560 and y0 + ch <= 1440 and abs(cw / ch - 1.125) < 0.02
+
+
+def test_fit_crop_and_activity():
+    import numpy as np
+    assert sh.fit_crop(2560, 1440, 1.125) == (1620, 1440)
+    assert sh.fit_crop(1080, 1920, 1.125) == (1080, 960)
+    prev = np.zeros((90, 160), "uint8")
+    cur = prev.copy()
+    cur[40:50, 120:130] = 255                       # change on the right
+    assert 120 <= sh.activity_x(prev, cur, 100) <= 130   # narrow change: centred on it
+    mask = np.zeros_like(prev, bool)
+    mask[:, 100:] = True                             # ... but masked (webcam bubble)
+    assert sh.activity_x(prev, cur, 100, mask) is None
+    wide = prev.copy()
+    wide[40:50, 20:150] = 255                        # text streaming across: left edge just inside the window
+    assert abs(sh.activity_x(prev, wide, 100) - (33 - 4 + 50)) <= 2
+
+
+def test_render_screencast_layouts(tmp_path):
+    import cv2
+    ff = sh.find_ffmpeg()
+    src = tmp_path / "s.mp4"
+    subprocess.run([ff, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=50",
+                    "-f", "lavfi", "-i", "sine", "-t", "2", "-pix_fmt", "yuv420p", str(src)], check=True)
+    (tmp_path / "c.ass").write_text(sh.build_ass([], 0, 2, "hook", seam=True))
+
+    def dims(f):
+        return json.loads(subprocess.run([ff.replace("ffmpeg", "ffprobe"), "-v", "error", "-select_streams", "v",
+                                          "-show_entries", "stream=width,height,r_frame_rate", "-of", "json", str(f)],
+                                         capture_output=True, text=True, check=True).stdout)["streams"][0]
+
+    sh.render_screen(ff, src, tmp_path / "a.mp4", tmp_path, 1920, 1080, "c.ass")
+    assert (dims(tmp_path / "a.mp4")["width"], dims(tmp_path / "a.mp4")["height"]) == (1080, 1920)
+    cap = cv2.VideoCapture(str(src))
+    sh.render_split(ff, cap, src, tmp_path / "b.mp4", tmp_path, 1920, 1080, 50.0, (1700.0, 880.0, 80.0, 100.0), "c.ass")
+    d = dims(tmp_path / "b.mp4")
+    assert (d["width"], d["height"], d["r_frame_rate"]) == (1080, 1920, "25/1")   # 50 fps source rendered at 25
+
+
+def test_out_size():
+    assert sh.out_size("native", 2560, 1440) == (1440, 2560)
+    assert sh.out_size("native", 1280, 720) == (1080, 1920)
+    assert sh.out_size("1512x2688", 1920, 1080) == (1512, 2688)
+
+
+def test_map_to_recordings_finds_offsets_and_trims():
+    import numpy as np
+    rate = 4000
+    rng = np.random.default_rng(0)
+    rec_a = rng.standard_normal(rate * 120).astype(np.float32)          # 120 s "recording" A
+    rec_b = rng.standard_normal(rate * 60).astype(np.float32)           # 60 s recording B
+    # clip = A[30 s : 40 s] then (trim) A[50 s : 56 s] then B[10 s : 16 s]; cuts at 10 s and 16 s (not on 3 s chunks)
+    clip = np.concatenate([rec_a[30 * rate:40 * rate], rec_a[50 * rate:56 * rate], rec_b[10 * rate:16 * rate]])
+    segs = sh.map_to_recordings(clip, [(rec_a, {}), (rec_b, {})], rate)
+    assert [(round(t0), round(t1), i, round(rt, 2)) for t0, t1, i, rt in segs] == \
+        [(0, 10, 0, 30.0), (10, 16, 0, 50.0), (16, 22, 1, 10.0)]
+
+
+def test_load_openscreen(tmp_path):
+    cam = tmp_path / "rec-webcam.webm"
+    cam.write_bytes(b"x")
+    proj = tmp_path / "p.openscreen"
+    proj.write_text(json.dumps({"assets": [
+        {"originalPath": "/r/rec.mp4", "cameraTrack": {"sourcePath": str(cam), "offsetMs": -1874}},
+        {"originalPath": "/r/nocam.mp4"},
+        {"originalPath": "/r/gone.mp4", "cameraTrack": {"sourcePath": "/nope.webm", "offsetMs": 0}}]}))
+    assert sh.load_openscreen([proj]) == [("/r/rec.mp4", str(cam), 1.874)]
+
+
+def test_cam_crop_centre_keeps_low_face_centred():
+    box = (1100.0, 820.0, 260.0, 300.0)              # face sitting low in a 2560x1440 webcam
+    cw, ch, x0, y0 = sh.cam_crop(box, 2560, 1440, 1.125, pad=3.4, centre=True)
+    cy = 820 + 150 + 0.05 * 300
+    assert abs((y0 + ch / 2) - cy) <= 2 and y0 + ch <= 1440   # centred on the face, inside the frame
+    assert ch >= 2.0 * 300 - 2                                # never tighter than min_pad
+    floor = sh.cam_crop((1100.0, 1050.0, 300.0, 360.0), 2560, 1440, 1.125, pad=3.4, centre=True)
+    assert floor[1] >= 2.0 * 360 - 2                          # too low to centre: min_pad wins, clamped
+    loose = sh.cam_crop(box, 2560, 1440, 1.125, pad=3.4)      # old behaviour: clamped at the bottom edge
+    assert loose[1] > ch and loose[3] + loose[1] == 1440

@@ -20,6 +20,9 @@ uv run --script <skill-dir>/scripts/shortify.py "<url-or-file>" -n 5 -o out
 - `--min S` / `--max S` clip length band in seconds (default 15 / 60)
 - `--no-captions` skip burned captions and hook
 - `--no-track` centre crop instead of face tracking
+- `--layout auto|track|screen` (default auto). Auto picks per clip: a person filling the shot gets a face-tracked 9:16 crop; a screen recording with a small webcam bubble in a corner gets a 50/50 split (screen on top, cropped to follow the cursor/typing; webcam enlarged below; captions on the seam); a screen with no face is fit to width over a blurred fill
+- `--res native|WxH` output size (default native = 9:16 at the source's short side). The user's Shorts standard is 2.7K: `--res 1512x2688`
+- `--openscreen PROJECT.openscreen` (repeatable) for OpenScreen exports: the bottom half then uses the original 1440p webcam file instead of the export's tiny, blurry bubble. Each clip is located in the raw recordings by audio (trims handled), and the project's camera `offsetMs` is applied
 
 A 10-minute video takes a few minutes on CPU (transcription dominates; the first run also downloads the whisper model). Run it in the background for anything long. The transcript is cached in `<out>/.work/`, so re-running with another `-n` or LLM skips transcription.
 
@@ -35,6 +38,16 @@ A 10-minute video takes a few minutes on CPU (transcription dominates; the first
 
 Never print, echo or commit key values. To check a key exists, list variable names only. If the chosen provider fails (402 balance, 404 dead model), say so and ask which provider to use instead of silently switching to another key.
 
+## OpenScreen exports (screen tutorials with a webcam bubble)
+
+Projects live in `~/.config/openscreen/projects/*.openscreen` (JSON: `project.title`, `assets[].originalPath`, `assets[].cameraTrack.sourcePath/offsetMs`). An export can join several recordings ("X" and "X Pt 2"); pass every project that went into it. Find them by title:
+
+```bash
+rg -l '"title": *"OpenBot Tutorial' ~/.config/openscreen/projects/*.openscreen
+```
+
+The log prints `webcam: original, N segment(s)` per clip when the match worked, or `bubble (no audio match)` when it fell back.
+
 ## After it runs
 
 Read `<out>/clips.json` and give the user a short list: file, start-end, score, title, hook. The `description` field is a ready-to-paste TikTok/Instagram caption. To QA a clip, grab a frame: `ffmpeg -ss 2 -i clip.mp4 -frames:v 1 f.png`.
@@ -42,6 +55,8 @@ Read `<out>/clips.json` and give the user a short list: file, start-end, score, 
 ## Known limits
 
 - Two-person wide shots: the largest face wins, so the crop can sit between speakers or cut one off.
+- One layout per clip (from 8 sampled frames); a clip that cuts between a camera shot and a screen keeps one layout.
+- The split layout crops the screen to ~63% of its width; very wide content can lose its right edge.
 - Silent videos fail (no speech to clip by).
 - The whole transcript goes to the model in one request; a small local model's context may overflow on very long videos.
 - Hook box uses ASS BorderStyle 4 (libass >= 0.17); older libass draws a thick outline instead.

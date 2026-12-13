@@ -63,8 +63,14 @@ uv run --script skills/shortify/scripts/shortify.py talk.mp4 --min 20 --max 45 -
 | `--max S`       | maximum clip length in seconds (default 60)          |
 | `--no-captions` | skip burned captions and the hook line               |
 | `--no-track`    | centre crop instead of face tracking                 |
+| `--layout L`    | `auto` (default), `track` or `screen`                |
+| `--res R`       | `native` (default) or `WxH`, e.g. `1512x2688` for 2.7K |
+| `--openscreen F`| OpenScreen project file; the webcam half comes from its original full-res camera file (repeatable) |
 
-Output: `out/clip_NN_<title>.mp4` (1080×1920 H.264) plus `out/clips.json` with
+Screen recordings with a webcam bubble get a 50/50 split: the screen on top
+(following on-screen activity), the webcam centred on your face below.
+
+Output: `out/clip_NN_<title>.mp4` (1080×1920 H.264 by default) plus `out/clips.json` with
 start/end, score, title, hook and a ready-to-paste TikTok/Instagram description.
 The transcript is cached in `out/.work/`, so a re-run with another `-n` or another
 LLM skips transcription. A 10-minute video takes a few minutes on CPU; the first
