@@ -61,10 +61,53 @@ def ingest(src, work):
 
 # ------------------------------------------------------------ transcribe ---
 
-def transcribe(path, work):
+def join_hyphens(words):
+    """Whisper splits "built-in" into "built" + "-in" and "$4,500" into "$4" + ",500"; glue them back."""
+    out = []
+    for w in words:
+        if out and re.match(r"(%|[,.]\d|-\w)", w["w"]):
+            out[-1] = {**out[-1], "w": out[-1]["w"] + w["w"], "e": w["e"]}
+        else:
+            out.append(w)
+    return out
+
+
+def fix_vocab(words, vocab):
+    """Respell names Whisper gets wrong ("Grockbot", "go -high level") as given in vocab ("GrokBot, GoHighLevel").
+    Done after transcription: biasing Whisper itself (hotwords) made it drop and invent whole sentences."""
+    import difflib
+    key = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())  # noqa: E731
+    terms = {key(t): t.strip() for t in vocab.split(",") if len(key(t)) >= 5}
+    out, i = [], 0
+    while i < len(words):
+        for n in (3, 2, 1):
+            grp = words[i:i + n]
+            joined = "".join(w["w"] for w in grp)
+            tail = re.search(r"('s)?[.,!?;:]*$", joined).group()  # keep possessive and punctuation
+            k = key(joined[:len(joined) - len(tail)] if tail else joined)
+            best = max(terms, key=lambda t: difflib.SequenceMatcher(None, k, t).ratio(), default=None)
+            if len(grp) == n and best and difflib.SequenceMatcher(None, k, best).ratio() >= 0.88:
+                out.append({"w": terms[best] + tail, "s": grp[0]["s"], "e": grp[-1]["e"]})
+                i += n
+                break
+        else:
+            out.append(words[i])
+            i += 1
+    return out
+
+
+def transcribe(path, work, vocab=""):
     cache = work / "transcript.json"
     if cache.exists():
-        return json.loads(cache.read_text())
+        t = json.loads(cache.read_text())
+    else:
+        t = _whisper(path)
+        cache.write_text(json.dumps(t))
+    words = join_hyphens(t["words"])
+    return {**t, "words": fix_vocab(words, vocab) if vocab else words, "vocab": vocab}
+
+
+def _whisper(path):
     from faster_whisper import WhisperModel
     log("transcribing (first run downloads the whisper model)...")
     model = WhisperModel(os.environ.get("WHISPER_MODEL", "small"),
@@ -82,9 +125,7 @@ def transcribe(path, work):
                   for w in (s.words or []) if w.word.strip()]
     if not words:
         sys.exit("no speech found (silent videos are not supported)")
-    t = {"language": info.language, "duration": round(info.duration, 2), "words": words, "segments": segments}
-    cache.write_text(json.dumps(t))
-    return t
+    return {"language": info.language, "duration": round(info.duration, 2), "words": words, "segments": segments}
 
 
 # ------------------------------------------------------------------- LLM ---
@@ -165,6 +206,9 @@ def call_llm(prompt):
                 parse_json(text)  # empty / non-JSON answer from a weak or free model: try the next one
                 return text
             except (ValueError, TypeError, KeyError, IndexError) as e:
+                if attempt == 0:  # models sometimes emit broken JSON once; ask again before moving on
+                    log(f"  {body.get('model')}: unusable answer, retrying")
+                    continue
                 if i + 1 == len(bodies):
                     sys.exit(f"LLM returned no usable JSON ({type(e).__name__}); try another model")
                 log(f"  {body.get('model')}: unusable answer, trying next model")
@@ -221,6 +265,8 @@ def refine(clips, words, duration, n, lo=MIN_S, hi=MAX_S):
 
 def pick_clips(tr, n, lo, hi):
     text = "\n".join(f"[{s['s']:.1f}-{s['e']:.1f}] {s['t']}" for s in tr["segments"])
+    if tr.get("vocab"):
+        text += f"\n\n(Spell these names exactly like this in hook/title/description: {tr['vocab']})"
     # ponytail: one LLM pass over the whole transcript; window it if a local model's context is small
     raw = parse_json(call_llm(PROMPT.format(n=n + 2, lo=lo, hi=hi, dur=tr["duration"], text=text)))
     if isinstance(raw, dict):  # models sometimes drop the wrapper or rename the key
@@ -561,10 +607,18 @@ def render_split(ff, cap, raw, out, work, vw, vh, fps, cam_box, ass_name, size=(
     sw, sh = fit_crop(vw, vh, aspect)
     sy0 = (vh - sh) // 2
     ccw, cch, cx0, cy0 = cam_crop(cam_box, vw, vh, aspect)
-    fx, fy, fw, fh = cam_box  # the bubble is ~2.6x the face box: masked from activity, painted out of the screen
-    side = max(fw, fh) * 2.6
+    fx, fy, fw, fh = cam_box  # bubble around the face box: masked from activity, painted out of the screen
+    side = max(fw, fh) * 4.0  # generous: the face can sit off-centre in the bubble, which also casts a shadow
     bx0, by0 = max(0, int(fx + fw / 2 - side / 2)), max(0, int(fy + fh / 2 - side / 2))
     bx1, by1 = min(vw, int(bx0 + side)), min(vh, int(by0 + side))
+    if fx + fw / 2 > vw / 2:  # the bubble sits in a corner: reach that corner's edges
+        bx1 = vw
+    else:
+        bx0 = 0
+    if fy + fh / 2 > vh / 2:
+        by1 = vh
+    else:
+        by0 = 0
     gw = 320
     gh = int(gw * vh / vw)
     mask = np.zeros((gh, gw), bool)
@@ -749,6 +803,7 @@ def main():
     ap.add_argument("--min", type=float, default=MIN_S, dest="lo", help="min clip seconds")
     ap.add_argument("--max", type=float, default=MAX_S, dest="hi", help="max clip seconds")
     ap.add_argument("--no-captions", action="store_true")
+    ap.add_argument("--vocab", default="", help='names/brands to respell in captions, e.g. "GoHighLevel, GrokBot"')
     ap.add_argument("--no-track", action="store_true", help="centre crop instead of face tracking")
     ap.add_argument("--layout", choices=["auto", "track", "screen"], default="auto",
                     help="auto: screen recordings get the screencast layout, people get a face-tracked crop")
@@ -765,7 +820,7 @@ def main():
     work = out / ".work"
     work.mkdir(parents=True, exist_ok=True)
     src = ingest(a.source, work)
-    tr = transcribe(src, work)
+    tr = transcribe(src, work, a.vocab)
     log(f"{tr['duration']:.0f}s, {len(tr['words'])} words, language {tr['language']}; picking moments...")
     clips = pick_clips(tr, a.clips, a.lo, a.hi)
 

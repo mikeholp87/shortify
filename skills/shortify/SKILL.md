@@ -19,6 +19,7 @@ uv run --script <skill-dir>/scripts/shortify.py "<url-or-file>" -n 5 -o out
 - `-o DIR` output folder (default `out`; keep it outside the user's source-video folder)
 - `--min S` / `--max S` clip length band in seconds (default 15 / 60)
 - `--no-captions` skip burned captions and hook
+- `--vocab "GoHighLevel, GrokBot"` names/brands to respell in captions (fuzzy-matched after transcription, so near-misses like "Grockbot" or "go high level" become "GrokBot"/"GoHighLevel"). Use it whenever the video is about named products; no re-transcription needed
 - `--no-track` centre crop instead of face tracking
 - `--layout auto|track|screen` (default auto). Auto picks per clip: a person filling the shot gets a face-tracked 9:16 crop; a screen recording with a small webcam bubble in a corner gets a 50/50 split (screen on top, cropped to follow the cursor/typing; webcam enlarged below; captions on the seam); a screen with no face is fit to width over a blurred fill
 - `--res native|WxH` output size (default native = 9:16 at the source's short side). The user's Shorts standard is 2.7K: `--res 1512x2688`

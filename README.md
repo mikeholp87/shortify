@@ -63,6 +63,7 @@ uv run --script skills/shortify/scripts/shortify.py talk.mp4 --min 20 --max 45 -
 | `--max S`       | maximum clip length in seconds (default 60)          |
 | `--no-captions` | skip burned captions and the hook line               |
 | `--no-track`    | centre crop instead of face tracking                 |
+| `--vocab "A, B"`| names/brands to respell in captions (e.g. `"GoHighLevel, GrokBot"`) |
 | `--layout L`    | `auto` (default), `track` or `screen`                |
 | `--res R`       | `native` (default) or `WxH`, e.g. `1512x2688` for 2.7K |
 | `--openscreen F`| OpenScreen project file; the webcam half comes from its original full-res camera file (repeatable) |

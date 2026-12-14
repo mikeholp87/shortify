@@ -165,6 +165,21 @@ def test_model_fallback_on_empty_answer(monkeypatch):
     assert sh.call_llm("hi") == '{"clips": []}'
 
 
+def test_single_model_retries_broken_json(monkeypatch):
+    import io
+    answers = iter(['[{"start": 1, "hook":', '{"clips": []}'])
+
+    def fake(req, timeout=0):
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": next(answers)}}]}).encode())
+
+    monkeypatch.setattr(sh.urllib.request, "urlopen", fake)
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("OPENCODE_API_KEY", raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("OPENROUTER_MODEL", "a")
+    assert sh.call_llm("hi") == '{"clips": []}'
+
+
 def test_mandatory_reasoning_retries_with_low_effort(monkeypatch):
     import io
     import urllib.error
@@ -280,3 +295,19 @@ def test_cam_crop_centre_keeps_low_face_centred():
     assert floor[1] >= 2.0 * 360 - 2                          # too low to centre: min_pad wins, clamped
     loose = sh.cam_crop(box, 2560, 1440, 1.125, pad=3.4)      # old behaviour: clamped at the bottom edge
     assert loose[1] > ch and loose[3] + loose[1] == 1440
+
+
+def test_join_hyphens():
+    ws = [{"w": "built", "s": 0, "e": 1}, {"w": "-in", "s": 1, "e": 2}, {"w": "-", "s": 2, "e": 3}, {"w": "plugin", "s": 3, "e": 4}]
+    assert [(w["w"], w["e"]) for w in sh.join_hyphens(ws)] == [("built-in", 2), ("-", 3), ("plugin", 4)]
+    ws = [{"w": w, "s": i, "e": i + 1} for i, w in enumerate(["$4", ",500,", "about", "70", "%"])]
+    assert [w["w"] for w in sh.join_hyphens(ws)] == ["$4,500,", "about", "70%"]
+
+
+def test_fix_vocab():
+    ws = [{"w": w, "s": i, "e": i + 1} for i, w in enumerate(
+        "connect your go -high level directly to Grockbot. HighLevel's level grok plugin".split())]
+    out = sh.fix_vocab(sh.join_hyphens(ws), "GoHighLevel, HighLevel, GrokBot")
+    assert [w["w"] for w in out] == ["connect", "your", "GoHighLevel", "directly", "to", "GrokBot.",
+                                     "HighLevel's", "level", "grok", "plugin"]
+    assert (out[2]["s"], out[2]["e"]) == (2, 5)
