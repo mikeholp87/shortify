@@ -798,7 +798,7 @@
             <li class="card"><h3>Transcribe</h3><p>faster-whisper (the small model by default) on CPU, or CUDA if you set it.</p></li>
             <li class="card"><h3>Pick</h3><p>One LLM request over the timestamped transcript returns scored candidates as JSON.</p></li>
             <li class="card"><h3>Snap</h3><p>Cuts move to word boundaries and are clamped to your minimum and maximum length.</p></li>
-            <li class="card"><h3>Reframe</h3><p>The 1080×1920 crop follows the main face, or stays centred with <code>--no-track</code>.</p></li>
+            <li class="card"><h3>Reframe</h3><p>The 9:16 crop follows the main face, or stays centred with <code>--no-track</code>. Screen recordings with a webcam bubble get a 50/50 split: the screen on top, following the action, and the webcam below.</p></li>
             <li class="card"><h3>Caption and encode</h3><p>An ASS subtitle file is burned in with ffmpeg and libass, and the clip is encoded as H.264 MP4.</p></li>
           </ol>
         </section>
@@ -875,7 +875,7 @@ echo 'OPENROUTER_API_KEY=your-key' &gt; ~/.config/shortify/.env.local</code></pr
               <div class="codebox">
                 <pre class="code" tabindex="0"><code>uv run --script skills/shortify/scripts/shortify.py "https://youtu.be/VIDEO_ID" -n 5 -o out</code></pre>
               </div>
-              <p class="fine">Clips land in <code>out/</code> with <code>clips.json</code>. Use <code>--min</code> and <code>--max</code> for the length band in seconds (15 to 60 by default), <code>--no-captions</code> or <code>--no-track</code> to turn those off. Or ask your agent: "use the shortify skill to make 5 shorts from this video".</p>
+              <p class="fine">Clips land in <code>out/</code> with <code>clips.json</code>. Use <code>--min</code> and <code>--max</code> for the length band in seconds (15 to 60 by default), <code>--no-captions</code> or <code>--no-track</code> to turn those off. <code>--res 1512x2688</code> renders at 2.7K, <code>--layout track|screen</code> forces a layout, <code>--vocab "GoHighLevel, GrokBot"</code> fixes how names are spelled in captions, and <code>--openscreen PROJECT.openscreen</code> fills the webcam half from the original full-resolution camera file of an OpenScreen recording. Or ask your agent: "use the shortify skill to make 5 shorts from this video".</p>
             </li>
           </ol>
         </section>
