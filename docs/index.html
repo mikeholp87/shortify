@@ -623,10 +623,16 @@
       .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; }
       .hero .lead { max-width: 46em; }
       .demo-hint { margin: 0 0 12px; font-size: 14px; }
+      .card-wide { grid-column: 1 / -1; display: flex; gap: 22px; align-items: center; }
+      .card-wide code { white-space: nowrap; }
+      .split-mock { flex: none; width: 58px; height: 103px; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+      .split-mock span { flex: 1; }
+      .split-screen { background: repeating-linear-gradient(var(--soft) 0 9px, var(--line) 9px 11px); border-bottom: 2px solid var(--blue); }
+      .split-cam { background: radial-gradient(circle at 50% 62%, var(--muted) 0 11px, transparent 12px), var(--bg); }
       .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: flow; }
       .flow li { counter-increment: flow; }
       .flow h3::before { content: counter(flow) ". "; color: var(--blue-ink); }
-      @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } }
+      @media (max-width: 760px) { .flow { grid-template-columns: 1fr; } .card-wide { flex-direction: column; align-items: flex-start; gap: 14px; } }
     </style>
     <style>
       .win { --w-bg:#242424; --w-head:#303030; --w-ink:#f2f2f2; --w-dim:#a8a8a8; --w-field:#1f1f1f; --w-btn:#3c3c3c; --w-btn-h:#4a4a4a; --w-edge:#4a4a4a; --w-accent:#3584e4; --w-sel:#1a5fb4; --w-ok:#4cc38a;
@@ -784,6 +790,14 @@
               <h3>Agent skill</h3>
               <p>Install it once and ask Claude Code, Codex or OpenCode to "make 5 shorts from this video". The skill tells the agent how to run it.</p>
               <span class="tag">./install.sh</span>
+            </article>
+            <article class="card card-wide">
+              <div class="split-mock" aria-hidden="true"><span class="split-screen"></span><span class="split-cam"></span></div>
+              <div>
+                <h3>Screen recordings, split 50/50</h3>
+                <p>Tutorials with a webcam bubble in a corner get a split frame: the screen on top, cropped to follow the cursor and typing, and your webcam enlarged below, with captions on the seam. Pass the OpenScreen project with <code>--openscreen</code> and the webcam half comes from the original full-resolution camera file instead of the small bubble. Add <code>--res 1512x2688</code> for 2.7K.</p>
+                <span class="tag">--layout auto</span>
+              </div>
             </article>
           </div>
         </section>
